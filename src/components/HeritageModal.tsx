@@ -428,6 +428,7 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
                   </div>
 
                   <form
+                    noValidate
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!checkIn || !checkOut || checkOut <= checkIn) {
