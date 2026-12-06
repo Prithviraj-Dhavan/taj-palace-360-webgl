@@ -106,7 +106,7 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
         body: JSON.stringify({ message: trimmed, history }),
       });
 
-      if (!res.ok) throw new Error('Palace Concierge unavailable');
+      if (!res.ok) throw new Error('Taj AI Bot unavailable');
       const data = (await res.json()) as {
         reply: string;
         action?: ChatMessage['action'];

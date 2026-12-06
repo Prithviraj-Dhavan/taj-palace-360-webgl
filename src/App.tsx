@@ -44,7 +44,7 @@ export default function App() {
   const [hasOpenedConcierge, setHasOpenedConcierge] = useState(false);
 
   const openConcierge = useCallback(() => {
-    setHasOpenedConcierge(() => true);
+    setHasOpenedConcierge(true);
     setConciergeOpen(true);
   }, []);
 
