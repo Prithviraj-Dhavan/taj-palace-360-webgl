@@ -169,4 +169,51 @@ describe('Taj Palace Express API', () => {
     expect(oosBody.reply).toMatch(/don't know/i);
     expect(oosBody.action).toBeUndefined();
   });
+
+  it('returns verified official hotel link and external action button when asked', async () => {
+    const prevGroq = process.env.GROQ_API_KEY;
+    delete process.env.GROQ_API_KEY;
+    try {
+      const res = await fetch(`${baseUrl}/api/concierge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'give me the official link of taj mahal palace' }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        reply: string;
+        action?: { type: string; target: string; label: string };
+      };
+      expect(body.reply).toContain('https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai');
+      expect(body.action?.type).toBe('external');
+      expect(body.action?.target).toBe(
+        'https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai'
+      );
+
+      const projRes = await fetch(`${baseUrl}/api/concierge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'who built this project and what is the tech stack?' }),
+      });
+      expect(projRes.status).toBe(200);
+      const projBody = (await projRes.json()) as { reply: string };
+      expect(projBody.reply).toMatch(/Prithviraj/i);
+      expect(projBody.reply).toMatch(/Three\.js/i);
+
+      const repoRes = await fetch(`${baseUrl}/api/concierge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'give me the github repo link' }),
+      });
+      expect(repoRes.status).toBe(200);
+      const repoBody = (await repoRes.json()) as {
+        reply: string;
+        action?: { type: string; target: string };
+      };
+      expect(repoBody.reply).toContain('https://github.com/Prithviraj-Dhavan/taj-palace-360-webgl');
+      expect(repoBody.action?.type).toBe('external');
+    } finally {
+      if (prevGroq !== undefined) process.env.GROQ_API_KEY = prevGroq;
+    }
+  });
 });
