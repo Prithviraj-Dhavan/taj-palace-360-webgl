@@ -348,7 +348,7 @@ export function createApp() {
 
     const userPrompt = parsed.data.message;
 
-    if (false && isGibberishInput(userPrompt)) {
+    if (isGibberishInput(userPrompt)) {
       const payload: ConciergeReply = {
         reply: GIBBERISH_REPLY,
         source: 'guardrail',
