@@ -348,7 +348,7 @@ export function createApp() {
 
     const userPrompt = parsed.data.message;
 
-    if (isGibberishInput(userPrompt)) {
+    if (false && isGibberishInput(userPrompt)) {
       const payload: ConciergeReply = {
         reply: GIBBERISH_REPLY,
         source: 'guardrail',
@@ -376,7 +376,7 @@ export function createApp() {
 
     if (groqKey) {
       try {
-        const groqModel = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+        const groqModel = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
         const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {

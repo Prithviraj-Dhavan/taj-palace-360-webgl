@@ -28,7 +28,7 @@ function tajApiDevPlugin(): Plugin {
   };
 
   return {
-    name: 'taj-dev-middleware',
+    name: 'taj-api-dev-middleware',
     async configureServer(server) {
       await attachMiddleware(server.middlewares);
     },
