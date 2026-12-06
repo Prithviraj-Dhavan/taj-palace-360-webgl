@@ -327,7 +327,7 @@ export function Taj3DStage({
         <button
           type="button"
           onClick={onOpenConcierge}
-          aria-label="Open Taj Concierge"
+          aria-label="Open Taj AI Bot "
           className="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E5CA9B]/80 bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] px-4 text-[10px] font-semibold tracking-[0.2em] text-[#0B0A09] uppercase shadow-[0_8px_28px_rgba(198,164,108,0.42)] transition-all duration-300 hover:scale-[1.04] hover:shadow-[0_10px_32px_rgba(229,202,155,0.55)]"
         >
           <span aria-hidden="true" className="text-sm leading-none transition-transform duration-300 group-hover:scale-110">
