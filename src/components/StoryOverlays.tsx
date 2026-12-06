@@ -61,7 +61,7 @@ export function StoryOverlays({ progress, onOpenModal }: StoryOverlaysProps) {
 
         let containerAlign = 'items-center text-center justify-end pb-16 sm:pb-20';
         let scrimGradient =
-          'linear-gradient(to top, rgba(11,10,9,0.68) 0%, rgba(11,10,9,0.12) 24%, rgba(11,10,9,0) 44%)';
+          'linear-gradient(to top, rgba(11,10,9,0.34) 0%, rgba(11,10,9,0.12) 24%, rgba(11,10,9,0) 44%)';
 
         if (scene.is360) {
           containerAlign = 'items-start text-left justify-end pb-14 sm:pb-20 md:pl-14 lg:pl-20';
