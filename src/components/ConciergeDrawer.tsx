@@ -14,10 +14,37 @@ interface ChatMessage {
   role: 'user' | 'concierge';
   text: string;
   action?: {
-    type: 'scroll' | 'modal';
-    target: number | ModalType;
+    type: 'scroll' | 'modal' | 'external';
+    target: number | ModalType | string;
     label: string;
   };
+}
+
+function renderMessageText(text: string, isUser: boolean) {
+  const urlPattern = /(https?:\/\/[^\s)]+)/g;
+  const parts = text.split(urlPattern);
+  return parts.map((part, idx) => {
+    if (/^https?:\/\//.test(part)) {
+      const cleanUrl = part.replace(/[.,!?;:]+$/, '');
+      const trailing = part.slice(cleanUrl.length);
+      return (
+        <span key={`${cleanUrl}-${idx}`}>
+          <a
+            href={cleanUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={`underline underline-offset-2 transition-opacity hover:opacity-80 ${
+              isUser ? 'text-[#0B0A09] font-semibold' : 'text-[#E5CA9B]'
+            }`}
+          >
+            {cleanUrl}
+          </a>
+          {trailing}
+        </span>
+      );
+    }
+    return part;
+  });
 }
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -133,20 +160,48 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
       const isGreeting =
         /^(hi+|hey+|hello+|namaste|good\s*(morning|afternoon|evening))[!.?\s]*$/i.test(trimmed);
       const isTajTopic =
-        /(taj|palace|1903|tata|rajput|suite|room|staircase|dome|360|din|dinning|food|wasabi|tea|pool|spa|wellness|gallery|book|reserve|availability|price|stay|hotel|mumbai)/i.test(
+        /(taj|palace|1903|tata|rajput|suite|room|staircase|dome|360|din|dinning|food|wasabi|tea|pool|spa|wellness|gallery|book|reserve|availability|price|stay|hotel|mumbai|official|website|project|prithviraj|tech stack|react|three|webgl|glsl|shader|gsap|groq|github|repo)/i.test(
           q
         );
 
       let text =
-        "I don't know about that — I can only help with questions about The Taj Mahal Palace, Mumbai, our 360° tour, suites, fine dining, palace grounds, and reservations.";
+        "I don't know about that — I can only help with questions about The Taj Mahal Palace, Mumbai and this 360° WebGL project (its features, tech stack, suites, fine dining, grounds, and reservations).";
       let action: ChatMessage['action'] | undefined;
 
       if (looksGibberish) {
         text =
-          "I couldn't understand that. Please ask a clear question about The Taj Mahal Palace, Mumbai.";
+          "I couldn't understand that. Please ask a clear question about The Taj Mahal Palace, Mumbai or this project.";
       } else if (isGreeting) {
         text =
-          'Hello and welcome to The Taj Mahal Palace, Mumbai! Ask me about our 1903 Palace Wing, 360° Grand Staircase, Luxury Suites, Fine Dining, or reservations.';
+          'Hello and welcome to The Taj Mahal Palace, Mumbai! Ask me about our 1903 Palace Wing, 360° Grand Staircase, Luxury Suites, Fine Dining, or this project.';
+      } else if (q.includes('github') || q.includes('repo') || q.includes('source code')) {
+        text =
+          'This 360° WebGL project by Prithviraj Dhavan is hosted at https://github.com/Prithviraj-Dhavan/taj-palace-360-webgl.';
+        action = {
+          type: 'external',
+          target: 'https://github.com/Prithviraj-Dhavan/taj-palace-360-webgl',
+          label: 'View GitHub Repository',
+        };
+      } else if (
+        q.includes('project') ||
+        q.includes('prithviraj') ||
+        q.includes('tech stack') ||
+        q.includes('developer') ||
+        q.includes('webgl') ||
+        q.includes('glsl') ||
+        q.includes('shader') ||
+        q.includes('groq')
+      ) {
+        text =
+          'Created by Prithviraj Dhavan, this project combines React 19, TypeScript, Vite 8, Three.js + custom GLSL shaders, GSAP ScrollTrigger, Tailwind CSS v4, Express 5 + Groq AI, and Vitest/Playwright tests.';
+      } else if (q.includes('official') || q.includes('website') || q.includes('link')) {
+        text =
+          'You can visit the official website for The Taj Mahal Palace, Mumbai at https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai.';
+        action = {
+          type: 'external',
+          target: 'https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai',
+          label: 'Visit Official Taj Website',
+        };
       } else if (isTajTopic) {
         text =
           'Our 1903 Palace Wing blends Indo-Saracenic domes, the six-storey cantilevered Grand Staircase, and signature harbourfront suites and dining.';
@@ -174,11 +229,15 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
   };
 
   const handleAction = (action: NonNullable<ChatMessage['action']>) => {
+    if (action.type === 'external' && typeof action.target === 'string') {
+      window.open(action.target, '_blank', 'noopener,noreferrer');
+      return;
+    }
     onClose();
     if (action.type === 'scroll' && typeof action.target === 'number') {
       scrollToProgress(action.target, 1.6);
     } else if (action.type === 'modal' && typeof action.target === 'string') {
-      onOpenModal(action.target);
+      onOpenModal(action.target as ModalType);
     }
   };
 
@@ -295,21 +354,35 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
                           : 'rounded-bl-sm border border-[#C6A46C]/28 bg-gradient-to-b from-[#1D1610]/95 to-[#140F0B]/95 text-[#F6F2EA] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,243,214,0.08)]'
                       }`}
                     >
-                      {msg.text}
+                      {renderMessageText(msg.text, msg.role === 'user')}
                     </div>
-                    {msg.action && (
-                      <button
-                        type="button"
-                        onClick={() => handleAction(msg.action!)}
-                        className="group mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5CA9B]/60 bg-[#1B140E]/90 px-4 py-1.5 text-[10px] font-semibold tracking-[0.18em] text-[#E5CA9B] uppercase shadow-md transition-all hover:border-[#E5CA9B] hover:bg-gradient-to-r hover:from-[#C6A46C] hover:to-[#E5CA9B] hover:text-[#0B0A09]"
-                      >
-                        <span>{msg.action.label}</span>
-                        <ArrowUpRight
-                          className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    )}
+                    {msg.action &&
+                      (msg.action.type === 'external' ? (
+                        <a
+                          href={String(msg.action.target)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5CA9B]/60 bg-[#1B140E]/90 px-4 py-1.5 text-[10px] font-semibold tracking-[0.18em] text-[#E5CA9B] uppercase shadow-md transition-all hover:border-[#E5CA9B] hover:bg-gradient-to-r hover:from-[#C6A46C] hover:to-[#E5CA9B] hover:text-[#0B0A09]"
+                        >
+                          <span>{msg.action.label}</span>
+                          <ArrowUpRight
+                            className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleAction(msg.action!)}
+                          className="group mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5CA9B]/60 bg-[#1B140E]/90 px-4 py-1.5 text-[10px] font-semibold tracking-[0.18em] text-[#E5CA9B] uppercase shadow-md transition-all hover:border-[#E5CA9B] hover:bg-gradient-to-r hover:from-[#C6A46C] hover:to-[#E5CA9B] hover:text-[#0B0A09]"
+                        >
+                          <span>{msg.action.label}</span>
+                          <ArrowUpRight
+                            className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ))}
                   </div>
                 </motion.div>
               ))}
