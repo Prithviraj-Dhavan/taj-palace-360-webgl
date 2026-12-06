@@ -34,7 +34,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 originalSrgb = texel.rgb;
 
     float mixAmt = clamp(uEraMix, 0.0, 1.0);
-    if (mixAmt <= 0.0) {
+    if (mixAmt <= 0.001) {
       gl_FragColor = vec4(originalSrgb, texel.a * uOpacity);
       return;
     }
