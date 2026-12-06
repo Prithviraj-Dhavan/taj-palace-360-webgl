@@ -37,9 +37,13 @@ export interface InquiryRecord {
   createdAt: string;
 }
 
+export const OFFICIAL_TAJ_URL =
+  'https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai';
+export const PROJECT_REPO_URL = 'https://github.com/Prithviraj-Dhavan/taj-palace-360-webgl';
+
 export interface ConciergeAction {
-  type: 'scroll' | 'modal';
-  target: number | 'room' | 'dining' | 'facilities' | 'booking';
+  type: 'scroll' | 'modal' | 'external';
+  target: number | 'room' | 'dining' | 'facilities' | 'booking' | string;
   label: string;
 }
 
@@ -50,21 +54,29 @@ export interface ConciergeReply {
 }
 
 const OUT_OF_SCOPE_REPLY =
-  "I don't know about that — I can only help with questions about The Taj Mahal Palace, Mumbai, our 360° tour, suites, fine dining, palace grounds, and reservations.";
+  "I don't know about that — I can only help with questions about The Taj Mahal Palace, Mumbai and this 360° WebGL project (its features, tech stack, suites, fine dining, grounds, and reservations).";
 
 const GIBBERISH_REPLY =
-  "I couldn't understand that. Please ask a clear question about The Taj Mahal Palace, Mumbai.";
+  "I couldn't understand that. Please ask a clear question about The Taj Mahal Palace, Mumbai or this project.";
 
-const TAJ_SYSTEM_PROMPT = `You are Taj AI Bot, the dedicated assistant EXCLUSIVELY for The Taj Mahal Palace, Mumbai website.
+const TAJ_SYSTEM_PROMPT = `You are Taj AI Bot, the dedicated assistant EXCLUSIVELY for The Taj Mahal Palace, Mumbai website and this 360° web project.
 STRICT RULES:
-1. Only answer greetings (e.g. hi, hello) and questions directly about The Taj Mahal Palace, Mumbai featured on this website:
-   - Heritage & 360° Tour: Opened December 16, 1903, Jamsetji N. Tata, Indo-Saracenic architecture, terracotta dome, six-storey cantilevered Grand Staircase, bronze bust of Jamsetji N. Tata, Palace Wing, Taj Mahal Tower, Arabian Sea waterfront.
-   - Suites & Rates: The Tata Suite (5,000 sq ft, ₹2,40,000/night), The Rajput Suite (1,900 sq ft, carved Jharokha balcony, ₹1,65,000/night), Luxury Grande Sea View Room (580 sq ft, ₹68,000/night), 24-hour Palace Butler service.
-   - Fine Dining: Wasabi by Morimoto (Japanese), Golden Dragon (Sichuan & Cantonese), Masala Kraft (Contemporary Indian), Sea Lounge (colonial afternoon high tea), Shamiana & Aquarius (all-day & poolside dining).
-   - Palace Grounds & Concierge: J Wellness Circle spa, Heritage Wing courtyard pool, Palace Art & Galleries, Apollo Waterfront Promenade, priority reservation holds, +91 22 6665 3366.
-2. If the user asks ANYTHING outside this website (celebrities, history/kings not part of the hotel, coding, math, politics, sports, weather, other hotels, general trivia), DO NOT answer it. Reply only: "${OUT_OF_SCOPE_REPLY}"
+1. Only answer greetings (e.g. hi, hello) and questions directly about:
+   A) The Taj Mahal Palace, Mumbai featured on this website:
+      - Heritage & 360° Tour: Opened December 16, 1903, Jamsetji N. Tata, Indo-Saracenic architecture, terracotta dome, six-storey cantilevered Grand Staircase, bronze bust of Jamsetji N. Tata, Palace Wing, Taj Mahal Tower, Arabian Sea waterfront.
+      - Suites & Rates: The Tata Suite (5,000 sq ft, ₹2,40,000/night), The Rajput Suite (1,900 sq ft, carved Jharokha balcony, ₹1,65,000/night), Luxury Grande Sea View Room (580 sq ft, ₹68,000/night), 24-hour Palace Butler service.
+      - Fine Dining: Wasabi by Morimoto (Japanese), Golden Dragon (Sichuan & Cantonese), Masala Kraft (Contemporary Indian), Sea Lounge (colonial afternoon high tea), Shamiana & Aquarius (all-day & poolside dining).
+      - Palace Grounds & Concierge: J Wellness Circle spa, Heritage Wing courtyard pool, Palace Art & Galleries, Apollo Waterfront Promenade, priority reservation holds, +91 22 6665 3366, official hotel site (${OFFICIAL_TAJ_URL}).
+   B) This Web Application Project itself:
+      - Creator: Built by Prithviraj Dhavan as a 3D & 360° interactive portfolio showcase (` +
+  PROJECT_REPO_URL +
+  `).
+      - Frontend Stack: React 19, TypeScript, Vite 8 (Rolldown vendor chunk splitting & React.lazy modals), Tailwind CSS v4, GSAP ScrollTrigger (7-chapter scroll choreography), Motion, Lucide React.
+      - 3D & Shaders: Three.js via custom useTajWebGL hook (damped drag-to-orbit, 3D hotspot projection, adaptive DPR, ?perf=1 FPS telemetry, Arrow/WASD/+/-/R keyboard controls) + custom GLSL ShaderMaterial blending Daylight raw sRGB and 1903 Lanterns twilight.
+      - Backend, AI & Testing: Express 5 + Zod API (/api/health, /api/inquiries, /api/concierge), Groq AI (openai/gpt-oss-120b) with strict scope & gibberish guardrails, Vitest + Testing Library (16 unit/component/API tests), and Playwright E2E spec.
+2. If the user asks ANYTHING outside The Taj Mahal Palace hotel and this project (celebrities, unrelated history/kings, general coding homework, math, politics, sports, weather, other hotels, general trivia), DO NOT answer it. Reply only: "${OUT_OF_SCOPE_REPLY}"
 3. If the user writes gibberish or meaningless characters, reply only: "${GIBBERISH_REPLY}"
-4. Keep every valid response concise (2-3 crisp plain-text sentences, no markdown tables or asterisks, and never paste raw https:// URLs — direct guests to our tour's Suites, Fine Dining, Palace Grounds, Reservations, or 360° views).`;
+4. Keep every valid response concise (2-3 crisp plain-text sentences, no markdown tables or asterisks). Only share ${OFFICIAL_TAJ_URL} when asked for the official hotel link, or ${PROJECT_REPO_URL} when asked for the GitHub repo/source code; otherwise direct guests to our tour's Suites, Fine Dining, Palace Grounds, Reservations, or 360° views.`;
 
 export function isGibberishInput(text: string): boolean {
   const trimmed = text.trim();
@@ -202,12 +214,74 @@ function isTajWebsiteTopic(prompt: string): boolean {
     'storey',
     'panorama',
     'panoramic',
+    'official',
+    'website',
+    'official link',
+    'hotel link',
+    'taj link',
+    'project',
+    'prithviraj',
+    'creator',
+    'developer',
+    'author',
+    'made this',
+    'who built',
+    'who made',
+    'tech stack',
+    'technology',
+    'technologies',
+    'framework',
+    'react',
+    'typescript',
+    'three.js',
+    'threejs',
+    'webgl',
+    'shader',
+    'glsl',
+    'gsap',
+    'tailwind',
+    'vite',
+    'express',
+    'groq',
+    'ai bot',
+    'taj ai',
+    'github',
+    'repo',
+    'repository',
+    'source code',
+    'features',
+    'how does this work',
+    'how it works',
+    'vitest',
+    'playwright',
+    'keyboard',
+    'controls',
+    'perf',
+    'bundle',
+    'chunk',
+    'lazy',
   ];
   return keywords.some((kw) => q.includes(kw));
 }
 
 function deriveRecommendedAction(prompt: string): ConciergeAction | undefined {
   const q = prompt.toLowerCase();
+  if (
+    q.includes('github') ||
+    q.includes('repo') ||
+    q.includes('repository') ||
+    q.includes('source code')
+  ) {
+    return { type: 'external', target: PROJECT_REPO_URL, label: 'View GitHub Repository' };
+  }
+  if (
+    q.includes('official') ||
+    q.includes('website') ||
+    q.includes('link') ||
+    q.includes('url')
+  ) {
+    return { type: 'external', target: OFFICIAL_TAJ_URL, label: 'Visit Official Taj Website' };
+  }
   if (q.includes('staircase') || q.includes('dome') || q.includes('bust') || q.includes('interior')) {
     return { type: 'scroll', target: 0.54, label: 'Fly to 360° Grand Staircase' };
   }
@@ -243,6 +317,42 @@ function buildCuratedFallbackReply(prompt: string): string {
     return 'Hello and welcome to The Taj Mahal Palace, Mumbai! Ask me about our 1903 Palace Wing, 360° Grand Staircase, Luxury Suites, Fine Dining, or reservations.';
   }
   const q = prompt.toLowerCase();
+  if (
+    q.includes('github') ||
+    q.includes('repo') ||
+    q.includes('repository') ||
+    q.includes('source code')
+  ) {
+    return `This 360° WebGL project by Prithviraj Dhavan is hosted on GitHub at ${PROJECT_REPO_URL}.`;
+  }
+  if (
+    q.includes('project') ||
+    q.includes('prithviraj') ||
+    q.includes('tech stack') ||
+    q.includes('developer') ||
+    q.includes('creator') ||
+    q.includes('three.js') ||
+    q.includes('threejs') ||
+    q.includes('webgl') ||
+    q.includes('shader') ||
+    q.includes('glsl') ||
+    q.includes('groq') ||
+    q.includes('react') ||
+    q.includes('gsap') ||
+    q.includes('vitest') ||
+    q.includes('playwright') ||
+    q.includes('features')
+  ) {
+    return 'Created by Prithviraj Dhavan, this project is built with React 19, TypeScript, Vite 8, Three.js with a custom GLSL Daylight/Lanterns shader, GSAP ScrollTrigger across 7 chapters, Tailwind CSS v4, Express 5 + Zod + Groq AI, and Vitest/Playwright tests.';
+  }
+  if (
+    q.includes('official') ||
+    q.includes('website') ||
+    q.includes('link') ||
+    q.includes('url')
+  ) {
+    return `You can visit the official website for The Taj Mahal Palace, Mumbai at ${OFFICIAL_TAJ_URL}.`;
+  }
   if (q.includes('staircase') || q.includes('dome') || q.includes('bust')) {
     return 'The iconic six-storey cantilevered Grand Staircase rises beneath the 1903 terracotta and azure cupola, anchored by Jamsetji N. Tata’s bronze bust and hand-forged wrought-iron balustrades.';
   }
