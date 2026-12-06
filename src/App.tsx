@@ -41,9 +41,10 @@ export default function App() {
   const [activeScene, setActiveScene] = useState<TourScene>(() => getActiveScene(0));
   const [modalType, setModalType] = useState<ModalType | null>(null);
   const [conciergeOpen, setConciergeOpen] = useState(false);
-  
+  const [hasOpenedConcierge, setHasOpenedConcierge] = useState(false);
+
   const openConcierge = useCallback(() => {
-    setHasOpenedConcierge(true);
+    setHasOpenedConcierge(() => true);
     setConciergeOpen(true);
   }, []);
 
