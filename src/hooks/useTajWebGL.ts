@@ -196,7 +196,7 @@ export function useTajWebGL({
 
     const configurePanoTexture = (tex: THREE.Texture) => {
       tex.colorSpace = THREE.NoColorSpace;
-      tex.wrapS = THREE.RepeatWrapping; 
+      tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.anisotropy = maxAniso;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
