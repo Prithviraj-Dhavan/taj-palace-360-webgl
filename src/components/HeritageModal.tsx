@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
+  BookOpen,
   Calendar,
   Check,
   Clock,
@@ -17,6 +18,7 @@ import {
   SUITES_COLLECTION,
   type ModalType,
 } from '../data/tourData';
+import { BookFlipChronicle } from './BookFlipChronicle';
 
 interface HeritageModalProps {
   modalType: ModalType | null;
@@ -52,6 +54,7 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
   const [dateError, setDateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedRefId, setSubmittedRefId] = useState<string | null>(null);
+  const [bookViewOpen, setBookViewOpen] = useState(false);
   const confirmRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -112,7 +115,10 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
 
   const handleClose = () => {
     onClose();
-    window.setTimeout(() => setSubmittedRefId(null), 300);
+    window.setTimeout(() => {
+      setSubmittedRefId(null);
+      setBookViewOpen(false);
+    }, 300);
   };
 
   return (
@@ -159,17 +165,33 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => onSwitchModal(tab.type)}
+                      onClick={() => {
+                        setBookViewOpen(false);
+                        onSwitchModal(tab.type);
+                      }}
                       className={`cursor-pointer rounded-full px-4 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase transition-all duration-200 ${
-                        active
+                        active && !bookViewOpen
                           ? 'bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] text-[#0B0A09] shadow-[0_4px_20px_rgba(198,164,108,0.4)]'
-                          : 'border border-[#C6A46C]/25 bg-[#F6F2EA]/5 text-[#F6F2EA]/85 hover:border-[#C6A46C]/65 hover:text-[#FFFFFF]'
+                          : 'liquid-glass text-[#F6F2EA]/90 hover:border-[#C6A46C]/65 hover:text-[#FFFFFF]'
                       }`}
                     >
                       {tab.label}
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => setBookViewOpen((b) => !b)}
+                  aria-pressed={bookViewOpen}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase transition-all duration-200 ${
+                    bookViewOpen
+                      ? 'bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] text-[#0B0A09] shadow-[0_4px_20px_rgba(198,164,108,0.4)]'
+                      : 'liquid-glass text-[#E5CA9B] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  <BookOpen className="h-3 w-3" aria-hidden="true" />
+                  <span>1903 Book</span>
+                </button>
               </div>
 
               <button
@@ -187,7 +209,11 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
               onWheel={(e) => e.stopPropagation()}
               className="taj-scroll relative flex-1 overflow-y-auto overscroll-contain p-6 sm:p-9"
             >
-              {modalType === 'room' && (
+              {bookViewOpen ? (
+                <BookFlipChronicle onCloseBook={() => setBookViewOpen(false)} />
+              ) : (
+                <>
+                  {modalType === 'room' && (
                 <div>
                   <span className="text-[10px] font-semibold tracking-[0.28em] text-[#E5CA9B] uppercase">
                     Palace Wing Residences · Est. 1903
@@ -631,6 +657,8 @@ export function HeritageModal({ modalType, onSwitchModal, onClose }: HeritageMod
                     </div>
                   )}
                 </div>
+              )}
+                </>
               )}
             </div>
           </motion.div>
