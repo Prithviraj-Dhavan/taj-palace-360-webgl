@@ -138,6 +138,8 @@ function isTajWebsiteTopic(prompt: string): boolean {
     'skylight',
     'bust',
     'chandelier',
+    'ironwork',
+    'promenade',
     '360',
     'tour',
     'exterior',

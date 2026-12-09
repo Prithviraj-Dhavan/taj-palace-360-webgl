@@ -244,7 +244,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.585,
       title: 'The 1903 Palace Wing',
       detail:
-        'Iconic Indo-Saracenic Florentine red ribbed dome and terracotta chhatris overlooking the Arabian Sea.',
+        'Commissioned by Jamsetji N. Tata and opened in December 1903, this landmark wing blends Indo-Saracenic scalloped arches, basalt masonry, and its iconic 240-foot Florentine terracotta ribbed dome overlooking the Arabian Sea.',
       actionLabel: 'Enter the Palace',
       targetProgress: 0.38,
     },
@@ -254,7 +254,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.595,
       title: 'The Taj Mahal Tower',
       detail:
-        'Graceful scalloped-arch waterfront wing framing sweeping panoramas of Mumbai Harbour.',
+        'Rising cleanly alongside the historic 1903 Palace Wing with signature scalloped-arch balconies, this harbourfront wing pairs contemporary luxury suites and private club lounges with sweeping views of Mumbai Harbour.',
       actionLabel: 'Explore Suites',
       targetProgress: 0.72,
     },
@@ -263,7 +263,8 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       u: 0.042,
       v: 0.615,
       title: 'Arabian Sea Promenade',
-      detail: 'Historic seafront approach welcoming ocean-liner arrivals to the Palace since 1903.',
+      detail:
+        'Historically welcoming grand ocean-liner travellers arriving at Apollo Bunder since 1903, this open seafront promenade frames sunrise silhouettes, salty harbour breezes, and unobstructed views of the eastern facade.',
       actionLabel: 'Focus on Palace',
       lookAtUv: { u: 0.37, v: 0.55 },
     },
@@ -275,7 +276,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.505,
       title: 'Jamsetji N. Tata (1839–1904)',
       detail:
-        'Founder of The Taj Mahal Palace, which welcomed its first guests on 16 December 1903.',
+        'Honouring the visionary industrialist who conceived The Taj Mahal Palace as an emblem of Indian excellence, opening its doors on 16 December 1903 with electric lighting, imported lifts, and world-class hospitality.',
       actionLabel: 'Look Up at Dome',
       lookAtUv: { u: 0.5, v: 0.86 },
     },
@@ -285,7 +286,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.905,
       title: 'Central Dome Skylight',
       detail:
-        'Soaring six-storey cantilevered atrium crowned by the terracotta and azure cupola.',
+        'Engineered without interior columns beneath the soaring six-storey cantilevered stairwell, this vaulted atrium draws daylight down through azure coffers and gilded ribs to illuminate the marble landings below.',
       actionLabel: 'Return to Bust',
       lookAtUv: { u: 0.5, v: 0.51 },
     },
@@ -295,7 +296,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.445,
       title: 'Heritage Chandeliers & Ironwork',
       detail:
-        'Hand-forged wrought-iron balustrades, brass stair rods, and Belgian crystal lighting.',
+        'Hand-forged Belgian cast-iron balustrades, turned brass stair rods, and tiered Bohemian crystal chandeliers cascade alongside teakwood bannisters crafted over a century ago.',
       actionLabel: 'View Palace Suites',
       targetProgress: 0.72,
     },
@@ -305,7 +306,7 @@ export const PANO_HOTSPOTS: Record<'exterior360' | 'staircase360', PanoHotspot[]
       v: 0.575,
       title: 'Palace Art & Galleries',
       detail:
-        'Curated historical paintings, antique Anglo-Indian furnishings, and fine art salons.',
+        'Surrounding the atrium landings are salon galleries housing museum-grade Indian modern canvases, rare archival prints, carved rosewood chests, and royal memorabilia from more than a century of guests.',
       actionLabel: 'Pool & Heritage',
       modalType: 'facilities',
     },
@@ -569,7 +570,7 @@ export function getActiveScene(progress: number): TourScene {
   return TOUR_SCENES[0];
 }
 
-export function scrollToProgress(targetProgress: number, duration = 1.6): void {
+export function scrollToProgress(targetProgress: number, duration = 2.0): void {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   const clamped = Math.max(0, Math.min(1, targetProgress));
   gsap.killTweensOf(window);
