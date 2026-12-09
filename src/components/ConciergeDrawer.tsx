@@ -7,6 +7,8 @@ interface ConciergeDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenModal: (type: ModalType) => void;
+  queuedPrompt?: string | null;
+  onConsumeQueuedPrompt?: () => void;
 }
 
 interface ChatMessage {
@@ -53,13 +55,42 @@ const WELCOME_MESSAGE: ChatMessage = {
   text: 'Welcome to The Taj Mahal Palace, Mumbai. Ask me about our 1903 architecture, 360° viewpoints, luxury suites, fine dining, or reservations.',
 };
 
+const QUICK_CARDS = [
+  {
+    eyebrow: '360° Architecture',
+    title: 'Grand Staircase Atrium',
+    prompt: 'Tell me about the 1903 Grand Staircase',
+  },
+  {
+    eyebrow: 'Palace Wing',
+    title: 'Arabian Sea Suites',
+    prompt: 'Which suites overlook the Arabian Sea?',
+  },
+  {
+    eyebrow: 'Culinary',
+    title: 'Fine Dining Guide',
+    prompt: 'Recommend fine dining for tonight',
+  },
+  {
+    eyebrow: 'Engineering',
+    title: 'Tech Stack & GitHub',
+    prompt: 'Who built this project and what is the tech stack?',
+  },
+];
+
 const SUGGESTED_PROMPTS = [
   'Tell me about the 1903 Grand Staircase',
-  'Which suites overlook the Arabian Sea?',
+  'Give me the official link of Taj Mahal Palace',
   'Recommend fine dining for tonight',
 ];
 
-export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawerProps) {
+export function ConciergeDrawer({
+  isOpen,
+  onClose,
+  onOpenModal,
+  queuedPrompt,
+  onConsumeQueuedPrompt,
+}: ConciergeDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,6 +127,8 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
     };
   }, [isOpen, onClose]);
 
+  const sendPromptRef = useRef<(promptText: string) => Promise<void>>(async () => {});
+
   // Always auto-scroll so newly typed questions & AI answers stay immediately visible
   useEffect(() => {
     if (!isOpen) return;
@@ -104,6 +137,14 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
     }, 40);
     return () => window.clearTimeout(timer);
   }, [messages, loading, isOpen]);
+
+  // Automatically submit queued monument questions triggered from 3D hotspots
+  useEffect(() => {
+    if (!isOpen || !queuedPrompt) return;
+    const promptToSend = queuedPrompt;
+    onConsumeQueuedPrompt?.();
+    void sendPromptRef.current(promptToSend);
+  }, [isOpen, queuedPrompt, onConsumeQueuedPrompt]);
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
@@ -227,6 +268,7 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
       setLoading(false);
     }
   };
+  sendPromptRef.current = sendPrompt;
 
   const handleAction = (action: NonNullable<ChatMessage['action']>) => {
     if (action.type === 'external' && typeof action.target === 'string') {
@@ -273,10 +315,25 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
               className="pointer-events-none absolute inset-x-6 top-2 h-px bg-gradient-to-r from-transparent via-[#E5CA9B]/45 to-transparent"
             />
 
+            {/* Decorative Architectural Dome Arch Filigree */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 440 24"
+              className="pointer-events-none relative z-10 h-4 w-full shrink-0 text-[#C6A46C]/35"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M0 22 Q110 22 175 10 Q220 2 220 2 Q220 2 265 10 Q330 22 440 22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1"
+              />
+            </svg>
+
             {/* Header */}
-            <div className="relative z-10 flex items-center justify-between gap-3 border-b border-[#C6A46C]/20 bg-[#15100C]/80 px-5 py-4 backdrop-blur-xl">
+            <div className="relative z-10 flex items-center justify-between gap-3 border-b border-[#C6A46C]/20 bg-[#15100C]/75 px-5 pt-2 pb-4 backdrop-blur-xl">
               <div className="flex items-center gap-3">
-                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#E5CA9B]/55 bg-gradient-to-br from-[#2B1F14] via-[#1A130D] to-[#0D0A08] shadow-[0_0_24px_rgba(198,164,108,0.28)]">
+                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#E5CA9B]/60 bg-gradient-to-br from-[#2B1F14] via-[#1A130D] to-[#0D0A08] shadow-[0_0_24px_rgba(198,164,108,0.3)]">
                   <span aria-hidden="true" className="text-xl leading-none">
                     🤖
                   </span>
@@ -286,8 +343,13 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
                   />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.26em] text-[#E5CA9B] uppercase">
+                  <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.24em] text-[#E5CA9B] uppercase">
                     <span>The Taj Mahal Palace · 1903</span>
+                    <span className="inline-flex items-end gap-0.5" aria-hidden="true">
+                      <span className="h-1.5 w-0.5 animate-pulse rounded-full bg-emerald-400" />
+                      <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-emerald-400 [animation-delay:150ms]" />
+                      <span className="h-2 w-0.5 animate-pulse rounded-full bg-emerald-400 [animation-delay:300ms]" />
+                    </span>
                   </div>
                   <h2
                     id="concierge-drawer-title"
@@ -386,6 +448,26 @@ export function ConciergeDrawer({ isOpen, onClose, onOpenModal }: ConciergeDrawe
                   </div>
                 </motion.div>
               ))}
+
+              {messages.length === 1 && (
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  {QUICK_CARDS.map((card) => (
+                    <button
+                      key={card.title}
+                      type="button"
+                      onClick={() => void sendPrompt(card.prompt)}
+                      className="liquid-glass group cursor-pointer rounded-2xl p-3 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E5CA9B]"
+                    >
+                      <span className="block text-[8px] font-semibold tracking-[0.22em] text-[#E5CA9B] uppercase">
+                        {card.eyebrow}
+                      </span>
+                      <span className="font-editorial mt-1 block text-base leading-snug text-[#FFFFFF] group-hover:text-[#FFF3D6]">
+                        {card.title}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {loading && (
                 <div className="flex items-end gap-2.5">
