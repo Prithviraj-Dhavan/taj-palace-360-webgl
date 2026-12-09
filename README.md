@@ -52,18 +52,30 @@ Created by **Prithviraj**.
 
 ### 2. Custom WebGL Engine (`useTajWebGL.ts` + `panoramaShader.ts`)
 - **Isolated Hook Lifecycle**: All Three.js scene setup, spherical projection, damped drag-to-orbit inertia, context-loss recovery, and software-GL detection live cleanly inside [`src/hooks/useTajWebGL.ts`](src/hooks/useTajWebGL.ts).
-- **Custom GLSL Shader**: [`src/engine/panoramaShader.ts`](src/engine/panoramaShader.ts) passes unmodified raw sRGB pixels (`THREE.NoColorSpace`) in **Daylight** mode (`uEraMix = 0`) for exact color fidelity, and blends into warm golden-amber **Lanterns** twilight (`uEraMix = 1`) with subtle horizon ripple shimmer.
+- **Custom GLSL Shader (`Daylight`, `Lanterns`, `Pond Ripple`, `Torch`)**:
+  - Passes unmodified raw sRGB pixels (`THREE.NoColorSpace`) in **Daylight** mode (`uEraMix = 0`) and blends into warm **Lanterns** twilight (`uEraMix = 1`).
+  - **WebGL Pond Ripple**: Clicking in `360°` scenes dispatches screen-space Fresnel wave refraction (`uRippleUv`, `uRippleAge`) across the sphere.
+  - **Flashlight / Torch Mode**: Toggling **Torch** casts an interactive cursor-tracked golden architectural spotlight (`uFlashlight`, `uPointerUv`) across 360° domes/stairwells as well as the Finale night facade.
+- **Interactive 3D Landmark Beacons**: Clicking any monument pin reveals expanded architectural history plus a direct **`Ask Taj AI Bot`** shortcut.
 - **Keyboard 360° Controls & Telemetry**: Supports `Arrow` / `WASD` camera panning, `+` / `-` FOV zoom, and `R` look-reset. Append `?perf=1` to the URL for a live `FPS · DRAW · DPR` telemetry pill.
 
-### 3. 🤖 Taj AI Bot (Express 5 + Groq AI + Guardrails)
-- **Groq Inference**: [`server/app.ts`](server/app.ts) integrates Groq Chat Completions (`openai/gpt-oss-120b` default, `@google/genai` secondary fallback, and deterministic offline heritage fallback) wrapped with **Zod** validation and per-IP rate limiting.
-- **Strict Website-Scope & Gibberish Guardrails**: Rejects off-topic queries outside *The Taj Mahal Palace, Mumbai* (`"I don't know about that..."`) and blocks gibberish/keyboard mashing before invoking the LLM.
-- **Luxury Salon Drawer UI**: [`src/components/ConciergeDrawer.tsx`](src/components/ConciergeDrawer.tsx) features a floating glassmorphic panel, `🤖` crest & avatars, auto-scroll to newest messages, disabled browser input autocomplete (`autoComplete="off"`), in-session history preservation across drawer close/reopen, and one-click tour navigation pills (`Fly to 360° Grand Staircase`, `Inspect Luxury Suites`, `Explore Fine Dining`).
+### 3. Signature Visual & Motion Effects (`ChapterEffects.tsx` & `StoryOverlays.tsx`)
+- **Full-Screen 3D Glass Shatter**: Clicking Explore / Check Availability CTAs (*Explore Fine Dining*, *Explore Rooms & Suites*, *Pool & Heritage*, *Check Availability*) cracks the viewport radially from the button click into **20 3D tumbling photo-sliced glass shards** before unveiling the modal.
+- **Liquid Glass**: Global SVG `<filter id="taj-liquid-glass">` (`feTurbulence` + `feDisplacementMap`) paired with `.liquid-glass` specular bevel HUD pills and modal tabs.
+- **Follow Text**: Cursor-reactive `requestAnimationFrame` 3D perspective tilt (`perspective(1100px)`) and golden specular headline aura.
+- **Pour Scroll & Sunset Scroll**: A velocity-stretched molten-gold vertical progress stream along the left seam (`Pour Scroll`) and an additive scroll-driven golden-hour horizon sheen (`Sunset Scroll`).
+- **Silk Page (`Entrance`) & Photo Trail (`Suites`)**: Soft Canvas 2D liquid champagne-gold satin drapery veils responding to cursor motion in *Entrance*, and trailing archival Palace suite postcards gliding behind the pointer in *Suites*.
+- **1903 Book Flip (`BookFlipChronicle.tsx`)**: An interactive 3D double-page leather-and-gold flipbook (`rotateY(-180deg)`, `perspective: 1800px`) inside `HeritageModal` (`1903 Book`).
 
-### 4. Performance, Code-Splitting & Accessibility
+### 4. 🤖 Taj AI Bot (Express 5 + Groq AI + Guardrails)
+- **Groq Inference**: [`server/app.ts`](server/app.ts) integrates Groq Chat Completions (`openai/gpt-oss-120b` default, `@google/genai` secondary fallback, and deterministic offline heritage fallback) wrapped with **Zod** validation and per-IP rate limiting.
+- **Website + Project Knowledge & Strict Guardrails**: Answers questions about *The Taj Mahal Palace, Mumbai*, verified landmarks, official Taj website link, and this project's tech stack/GitHub repository — while strictly rejecting unrelated off-topic questions (`"I don't know about that..."`) and gibberish/keyboard mashing.
+- **Luxury Salon Drawer UI**: [`src/components/ConciergeDrawer.tsx`](src/components/ConciergeDrawer.tsx) features an Indo-Saracenic arch filigree header, animated emerald status meter, 2×2 **Quick Cards** grid, `🤖` crest & avatars, clickable links, auto-scroll, disabled input autocomplete (`autoComplete="off"`), in-session persistence, and tour/external navigation pills (`Fly to 360° Grand Staircase`, `Visit Official Taj Website`, `View GitHub Repository`).
+
+### 5. Performance, Code-Splitting & Accessibility
 - **Vite 8 / Rolldown Vendor Chunks**: Splits `react-vendor`, `three-vendor`, and `motion-vendor` in [`vite.config.ts`](vite.config.ts).
-- **Lazy Boundaries**: [`HeritageModal.tsx`](src/components/HeritageModal.tsx) and [`ConciergeDrawer.tsx`](src/components/ConciergeDrawer.tsx) load on demand via `React.lazy` + `Suspense`, keeping the initial application entry chunk lightweight (~`50 kB`).
-- **Accessible Modals**: Keyboard `Tab` focus trapping, `Escape` dismissal, focus restoration, and scroll isolation across modal collections (**Reservations**, **Suites**, **Fine Dining**, **Palace Grounds**).
+- **Lazy Boundaries**: [`HeritageModal.tsx`](src/components/HeritageModal.tsx) and [`ConciergeDrawer.tsx`](src/components/ConciergeDrawer.tsx) load on demand via `React.lazy` + `Suspense`, keeping the initial application entry chunk lightweight (`~68 kB`).
+- **Accessible Modals**: Keyboard `Tab` focus trapping, `Escape` dismissal, focus restoration, and scroll isolation across modal collections (**Reservations**, **Suites**, **Fine Dining**, **Palace Grounds**, and **1903 Book**).
 
 ---
 
@@ -123,11 +135,13 @@ Mounted automatically inside Vite dev/preview middleware (`vite.config.ts`) and 
     │   └── useTajWebGL.ts        # Three.js lifecycle, adaptive DPR, orbit & 3D projection
     ├── components/
     │   ├── Preloader.tsx         # Asset & WebGL readiness curtain
-    │   ├── Taj3DStage.tsx        # 3D stage, keyboard controls, hotspots & HUD triggers
-    │   ├── StoryOverlays.tsx     # Floating editorial chapter typography & subtle scrims
+    │   ├── Taj3DStage.tsx        # 3D stage, Torch/Daylight controls, hotspots & Bot orb
+    │   ├── ChapterEffects.tsx    # Sunset/Pour scroll, Silk satin veil, Photo trail & ripples
+    │   ├── StoryOverlays.tsx     # Follow Text typography & full-screen 3D Glass Shatter
     │   ├── TourChrome.tsx        # Transparent adaptive top bar & mobile menu drawer
-    │   ├── HeritageModal.tsx     # Reservations, Suites, Dining & Grounds modal
-    │   └── ConciergeDrawer.tsx   # Taj AI Bot floating luxury glassmorphic drawer
+    │   ├── HeritageModal.tsx     # Reservations, Suites, Dining, Grounds & Book modal
+    │   ├── BookFlipChronicle.tsx # 3D leather-and-gold double-page flipbook archive
+    │   └── ConciergeDrawer.tsx   # Taj AI Bot salon drawer with Quick Cards & links
     └── test/
         ├── setup.ts              # Vitest + jsdom polyfills
         ├── tourData.test.ts      # Chapter blending & spherical geometry unit tests
@@ -168,7 +182,7 @@ npm run dev:api   # Optional standalone Express API server on http://localhost:3
 ### 4. Verification, Tests & Build
 ```powershell
 npm run lint      # TypeScript type-checking (tsc --noEmit)
-npm run test      # Run Vitest unit, React component & API integration suite (15 tests)
+npm run test      # Run Vitest unit, React component & API integration suite (17 tests)
 npm run build     # Build code-split production bundle to dist/
 npm run preview   # Preview production build with mounted /api middleware
 npm run test:e2e  # Run Playwright end-to-end suite (run `npx playwright install` first)
