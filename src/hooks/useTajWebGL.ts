@@ -27,6 +27,7 @@ interface UseTajWebGLOptions {
   webglSupported: boolean;
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   eraMix: number;
+  flashlightEnabled?: boolean;
   onSceneReady: () => void;
 }
 
@@ -52,6 +53,7 @@ export function useTajWebGL({
   webglSupported,
   scrollStateRef,
   eraMix,
+  flashlightEnabled = false,
   onSceneReady,
 }: UseTajWebGLOptions) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -59,6 +61,11 @@ export function useTajWebGL({
   const hotspotElRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const eraMixTargetRef = useRef<number>(eraMix);
   eraMixTargetRef.current = eraMix;
+  const flashlightTargetRef = useRef<number>(flashlightEnabled ? 1 : 0);
+  flashlightTargetRef.current = flashlightEnabled ? 1 : 0;
+
+  const pointerUvRef = useRef({ x: 0.5, y: 0.5 });
+  const rippleStateRef = useRef({ x: 0.5, y: 0.5, triggeredAt: -10_000 });
 
   const userLookRef = useRef({
     targetYaw: 0,
@@ -77,7 +84,9 @@ export function useTajWebGL({
     pointerId: number | null;
     x: number;
     y: number;
-  }>({ active: false, pointerId: null, x: 0, y: 0 });
+    startX: number;
+    startY: number;
+  }>({ active: false, pointerId: null, x: 0, y: 0, startX: 0, startY: 0 });
 
   const [isInteractive360, setIsInteractive360] = useState(false);
   const [visibleHotspotGroup, setVisibleHotspotGroup] = useState<
@@ -122,11 +131,15 @@ export function useTajWebGL({
     []
   );
 
-  // Track ambient pointer parallax
+  // Track ambient pointer parallax & shader screen UV coordinates
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
-      userLookRef.current.pointerX = (e.clientX / window.innerWidth - 0.5) * -2;
+      const nx = e.clientX / window.innerWidth;
+      const ny = 1 - e.clientY / window.innerHeight;
+      pointerUvRef.current.x = nx;
+      pointerUvRef.current.y = ny;
+      userLookRef.current.pointerX = (nx - 0.5) * -2;
       userLookRef.current.pointerY = (e.clientY / window.innerHeight - 0.5) * -2;
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -282,6 +295,7 @@ export function useTajWebGL({
     let perfWindowStart = lastTime;
     let perfFrames = 0;
     let currentEraMix = eraMixTargetRef.current;
+    let currentFlashlight = flashlightTargetRef.current;
     let prevPano: 'exterior360' | 'staircase360' | null = null;
     let prevHotspotGroup: 'exterior360' | 'staircase360' | null = null;
     let prevInteractive = false;
@@ -319,7 +333,7 @@ export function useTajWebGL({
       lastTime = now;
 
       // Smoothly interpolate scroll progress
-      const scrollStep = 1 - Math.exp(-7.5 * dt);
+      const scrollStep = 1 - Math.exp(-5.4 * dt);
       const targetP = scrollStateRef.current.targetProgress;
       const curP = scrollStateRef.current.currentProgress;
       const nextP = curP + (targetP - curP) * scrollStep;
@@ -385,18 +399,39 @@ export function useTajWebGL({
         camera.updateProjectionMatrix();
       }
 
-      // Smoothly update GLSL shader uniforms
+      // Smoothly update GLSL shader uniforms (Era, Flashlight Torch, Pond Ripple)
       currentEraMix += (eraMixTargetRef.current - currentEraMix) * Math.min(1, dt * 6);
+      currentFlashlight += (flashlightTargetRef.current - currentFlashlight) * Math.min(1, dt * 8);
       const elapsedSec = now * 0.001;
+      const rippleAge =
+        rippleStateRef.current.triggeredAt > 0
+          ? (now - rippleStateRef.current.triggeredAt) * 0.001
+          : 10;
+      const aspect =
+        (container.clientWidth || window.innerWidth) /
+        Math.max(1, container.clientHeight || window.innerHeight);
 
-      extMat.uniforms.uOpacity.value = evalState.exterior360Opacity;
-      extMat.uniforms.uEraMix.value = currentEraMix;
-      extMat.uniforms.uTime.value = elapsedSec;
+      const syncShader = (mat: THREE.ShaderMaterial, opacity: number) => {
+        mat.uniforms.uOpacity.value = opacity;
+        mat.uniforms.uEraMix.value = currentEraMix;
+        mat.uniforms.uTime.value = elapsedSec;
+        mat.uniforms.uFlashlight.value = currentFlashlight;
+        (mat.uniforms.uPointerUv.value as THREE.Vector2).set(
+          pointerUvRef.current.x,
+          pointerUvRef.current.y
+        );
+        (mat.uniforms.uRippleUv.value as THREE.Vector2).set(
+          rippleStateRef.current.x,
+          rippleStateRef.current.y
+        );
+        mat.uniforms.uRippleAge.value = rippleAge;
+        mat.uniforms.uAspect.value = aspect;
+      };
+
+      syncShader(extMat, evalState.exterior360Opacity);
       extMesh.visible = evalState.exterior360Opacity > 0.004;
 
-      stairMat.uniforms.uOpacity.value = evalState.staircase360Opacity;
-      stairMat.uniforms.uEraMix.value = currentEraMix;
-      stairMat.uniforms.uTime.value = elapsedSec;
+      syncShader(stairMat, evalState.staircase360Opacity);
       stairMesh.visible = evalState.staircase360Opacity > 0.004;
 
       syncPhotos(evalState.photos, look.pointerX, look.pointerY);
@@ -489,6 +524,8 @@ export function useTajWebGL({
       pointerId: e.pointerId,
       x: e.clientX,
       y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
     };
     setIsDragging(true);
     try {
@@ -513,10 +550,26 @@ export function useTajWebGL({
     userLookRef.current.hasOffset = true;
   };
 
+  const triggerPondRipple = useCallback((clientX: number, clientY: number) => {
+    if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+    rippleStateRef.current = {
+      x: clientX / window.innerWidth,
+      y: 1 - clientY / window.innerHeight,
+      triggeredAt: performance.now(),
+    };
+  }, []);
+
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active) return;
+    const movedDist = Math.hypot(
+      e.clientX - dragRef.current.startX,
+      e.clientY - dragRef.current.startY
+    );
     dragRef.current.active = false;
     setIsDragging(false);
+    if (movedDist < 6 && isInteractive360) {
+      triggerPondRipple(e.clientX, e.clientY);
+    }
     try {
       if (dragRef.current.pointerId !== null) {
         e.currentTarget.releasePointerCapture(dragRef.current.pointerId);
@@ -596,5 +649,6 @@ export function useTajWebGL({
     orbitBy,
     zoomBy,
     resetLook,
+    triggerPondRipple,
   };
 }
