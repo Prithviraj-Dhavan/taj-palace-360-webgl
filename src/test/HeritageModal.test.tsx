@@ -74,4 +74,16 @@ describe('HeritageModal', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('opens the 1903 Book Flip chronicle and turns folio pages', async () => {
+    const user = userEvent.setup();
+    render(<HeritageModal modalType="room" onSwitchModal={vi.fn()} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /1903 book/i }));
+    expect(screen.getByRole('heading', { name: /the 1903 palace chronicle/i })).toBeInTheDocument();
+    expect(screen.getByText(/page 1 of 4/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /next folio page/i }));
+    expect(screen.getByText(/page 2 of 4/i)).toBeInTheDocument();
+  });
 });
