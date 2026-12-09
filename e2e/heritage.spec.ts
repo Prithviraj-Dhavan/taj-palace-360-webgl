@@ -6,7 +6,7 @@ test.describe('Taj Mahal Palace 360° Heritage Experience', () => {
   }) => {
     await page.goto('/');
 
-    await expect(page).toHaveTitle(/The Taj Mahal Palace, Mumbai/i);
+    await expect(page).toHaveTitle(/The Taj Hotel Palace/i);
     await expect(page.getByText('Since 1903')).toBeVisible({ timeout: 10_000 });
 
     // Open Suites modal from the top header navigation
