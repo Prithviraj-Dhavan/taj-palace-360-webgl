@@ -7,6 +7,7 @@ import { Taj3DStage } from './components/Taj3DStage';
 import { type ScrollStateRef } from './hooks/useTajWebGL';
 import { StoryOverlays } from './components/StoryOverlays';
 import { TourChrome } from './components/TourChrome';
+import { ChapterEffects } from './components/ChapterEffects';
 
 const HeritageModal = lazy(() =>
   import('./components/HeritageModal').then((m) => ({ default: m.HeritageModal }))
@@ -42,10 +43,19 @@ export default function App() {
   const [modalType, setModalType] = useState<ModalType | null>(null);
   const [conciergeOpen, setConciergeOpen] = useState(false);
   const [hasOpenedConcierge, setHasOpenedConcierge] = useState(false);
+  const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
+  const [flashlightEnabled, setFlashlightEnabled] = useState(false);
 
-  const openConcierge = useCallback(() => {
+  const openConcierge = useCallback((initialPrompt?: string) => {
     setHasOpenedConcierge(true);
+    if (initialPrompt) {
+      setQueuedPrompt(initialPrompt);
+    }
     setConciergeOpen(true);
+  }, []);
+
+  const clearQueuedPrompt = useCallback(() => {
+    setQueuedPrompt(null);
   }, []);
 
   const handleSceneReady = useCallback(() => {
@@ -75,7 +85,7 @@ export default function App() {
           trigger: triggerRef.current,
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 1.15,
+          scrub: 1.55,
           pin: pinRef.current,
           pinSpacing: false,
           anticipatePin: 1,
@@ -105,13 +115,35 @@ export default function App() {
 
   return (
     <div className="relative bg-[#0B0A09] text-[#F6F2EA]">
+      {/* Global SVG Turbulence Filter for Liquid Glass Refraction */}
+      <svg aria-hidden="true" className="pointer-events-none fixed h-0 w-0 overflow-hidden">
+        <defs>
+          <filter id="taj-liquid-glass" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.015 0.02"
+              numOctaves="2"
+              seed="1903"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="3.5"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
       {webglSupported && <Preloader isReady={sceneReady} />}
 
       <main
         ref={triggerRef}
         className="relative w-full"
         style={{
-          height: webglSupported ? (isMobile ? '880vh' : '1100vh') : 'auto',
+          height: webglSupported ? (isMobile ? '1000vh' : '1280vh') : 'auto',
         }}
       >
         <div
@@ -123,6 +155,9 @@ export default function App() {
           <Taj3DStage
             scrollStateRef={scrollStateRef}
             webglSupported={webglSupported}
+            activeSceneId={activeScene.id}
+            flashlightEnabled={flashlightEnabled}
+            onToggleFlashlight={() => setFlashlightEnabled((f) => !f)}
             onSceneReady={handleSceneReady}
             onOpenModal={setModalType}
             onOpenConcierge={openConcierge}
@@ -133,6 +168,11 @@ export default function App() {
       {webglSupported && (
         <>
           <TourChrome activeScene={activeScene} onOpenModal={setModalType} />
+          <ChapterEffects
+            progress={progress}
+            activeScene={activeScene}
+            flashlightEnabled={flashlightEnabled}
+          />
           <StoryOverlays progress={progress} onOpenModal={setModalType} />
         </>
       )}
@@ -150,6 +190,8 @@ export default function App() {
             isOpen={conciergeOpen}
             onClose={() => setConciergeOpen(false)}
             onOpenModal={setModalType}
+            queuedPrompt={queuedPrompt}
+            onConsumeQueuedPrompt={clearQueuedPrompt}
           />
         )}
       </Suspense>
