@@ -505,7 +505,7 @@ export function createApp() {
               { role: 'user', content: userPrompt },
             ],
           }),
-          signal: AbortSignal.timeout(15_000),
+          signal: AbortSignal.timeout(9_000),
         });
 
         if (groqRes.ok) {
