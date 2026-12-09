@@ -113,7 +113,10 @@ Mounted automatically inside Vite dev/preview middleware (`vite.config.ts`) and 
 ├── tsconfig.json
 ├── vite.config.ts                # Vite + Rolldown chunks, Vitest config & /api middleware
 ├── playwright.config.ts          # Playwright E2E configuration
+├── vercel.json                   # Vercel SPA + /api serverless rewrite configuration
 ├── .env.example                  # Environment variable template
+├── api/
+│   └── index.ts                  # Vercel serverless entry wrapping Express createApp()
 ├── server/
 │   ├── app.ts                    # Express app, Zod validation, guardrails & Groq AI routes
 │   └── index.ts                  # Standalone API entry point (port 3001)
@@ -187,3 +190,8 @@ npm run build     # Build code-split production bundle to dist/
 npm run preview   # Preview production build with mounted /api middleware
 npm run test:e2e  # Run Playwright end-to-end suite (run `npx playwright install` first)
 ```
+
+### 5. Deploy on Vercel (Single Full-Stack Project)
+1. Import the GitHub repository into **Vercel** (Framework Preset: **Vite**).
+2. Add `GROQ_API_KEY` and `GROQ_MODEL=openai/gpt-oss-120b` under **Project Settings → Environment Variables**.
+3. Deploy — `vercel.json` automatically routes `/api/*` to [`api/index.ts`](api/index.ts) while serving `dist/` via Vercel's CDN.
