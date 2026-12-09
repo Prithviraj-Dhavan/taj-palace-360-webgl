@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F2D8A7" />
+      <stop offset="50%" stop-color="#C6A46C" />
+      <stop offset="100%" stop-color="#9E7B43" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0B0A09" stroke="url(#gold)" stroke-width="2" />
+  <text
+    x="32"
+    y="45"
+    text-anchor="middle"
+    font-family="Georgia, 'Cormorant Garamond', 'Times New Roman', serif"
+    font-size="40"
+    font-weight="600"
+    fill="url(#gold)"
+  >T</text>
+</svg>
