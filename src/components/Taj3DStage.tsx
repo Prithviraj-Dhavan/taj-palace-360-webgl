@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Sun, Moon, X } from 'lucide-react';
+import { ArrowUpRight, Flashlight, Sun, Moon, X } from 'lucide-react';
 import {
   PANO_HOTSPOTS,
   PHOTO_LAYERS,
@@ -11,14 +11,20 @@ import { useTajWebGL, type ScrollStateRef } from '../hooks/useTajWebGL';
 interface Taj3DStageProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   webglSupported: boolean;
+  activeSceneId: string;
+  flashlightEnabled: boolean;
+  onToggleFlashlight: () => void;
   onSceneReady: () => void;
   onOpenModal: (type: ModalType) => void;
-  onOpenConcierge: () => void;
+  onOpenConcierge: (initialPrompt?: string) => void;
 }
 
 export function Taj3DStage({
   scrollStateRef,
   webglSupported,
+  activeSceneId,
+  flashlightEnabled,
+  onToggleFlashlight,
   onSceneReady,
   onOpenModal,
   onOpenConcierge,
@@ -50,8 +56,18 @@ export function Taj3DStage({
     webglSupported,
     scrollStateRef,
     eraMix,
+    flashlightEnabled,
     onSceneReady,
   });
+
+  const showTorchButton = isInteractive360 || activeSceneId === 'finale';
+
+  // Turn off torch automatically if leaving supported scenes
+  useEffect(() => {
+    if (!showTorchButton && flashlightEnabled) {
+      onToggleFlashlight();
+    }
+  }, [showTorchButton, flashlightEnabled, onToggleFlashlight]);
 
   // Keyboard 360° navigation (Arrow keys / WASD, +/- zoom, R reset)
   useEffect(() => {
@@ -248,7 +264,7 @@ export function Taj3DStage({
                 {isOpen && (
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="w-76 overflow-hidden rounded-2xl border border-[#E5CA9B]/45 bg-gradient-to-b from-[#1C1510]/95 via-[#130E0A]/96 to-[#0B0A09]/98 p-5 text-left text-[#F6F2EA] shadow-[0_28px_72px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,243,214,0.16)] backdrop-blur-2xl"
+                    className="w-80 overflow-hidden rounded-2xl border border-[#E5CA9B]/45 bg-gradient-to-b from-[#1C1510]/95 via-[#130E0A]/96 to-[#0B0A09]/98 p-5 text-left text-[#F6F2EA] shadow-[0_28px_72px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,243,214,0.16)] backdrop-blur-2xl"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -271,11 +287,31 @@ export function Taj3DStage({
                     <p className="mt-2.5 text-xs leading-relaxed text-[#E7DDD0]">
                       {hotspot.detail}
                     </p>
+
+                    <div className="mt-3 rounded-xl border border-[#C6A46C]/25 bg-[#0B0A09]/70 px-3 py-2.5 text-[11px] leading-snug text-[#D1C5B6]">
+                      <p>
+                        For more info about this monument, ask{' '}
+                        <span className="font-semibold text-[#E5CA9B]">Taj AI Bot</span>.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenHotspotId(null);
+                          onOpenConcierge(`Tell me more about ${hotspot.title}`);
+                        }}
+                        className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold tracking-[0.18em] text-[#E5CA9B] uppercase transition-colors hover:text-[#FFF3D6]"
+                      >
+                        <span aria-hidden="true">🤖</span>
+                        <span>Ask Taj AI Bot</span>
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+
                     {hotspot.actionLabel && (
                       <button
                         type="button"
                         onClick={() => handleHotspotAction(hotspot, onOpenModal, scrollToProgress)}
-                        className="group/cta mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E5CA9B]/80 bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] px-4 py-2.5 text-[10px] font-semibold tracking-[0.22em] text-[#0B0A09] uppercase shadow-[0_8px_24px_rgba(198,164,108,0.32)] transition-all duration-300 hover:scale-[1.02]"
+                        className="group/cta mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E5CA9B]/80 bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] px-4 py-2.5 text-[10px] font-semibold tracking-[0.22em] text-[#0B0A09] uppercase shadow-[0_8px_24px_rgba(198,164,108,0.32)] transition-all duration-300 hover:scale-[1.02]"
                       >
                         <span>{hotspot.actionLabel}</span>
                         <ArrowUpRight
@@ -292,11 +328,30 @@ export function Taj3DStage({
         </div>
       )}
 
-      {/* Minimal Bottom-Right Shader Era & Taj AI Bot Cluster */}
+      {/* Minimal Bottom-Right Shader Era, Flashlight Torch & Taj AI Bot Cluster */}
       <div
         onPointerDown={(e) => e.stopPropagation()}
-        className="fixed right-5 bottom-5 z-30 flex items-center gap-2"
+        className="fixed right-5 bottom-5 z-30 flex items-center gap-2.5"
       >
+        {showTorchButton && (
+          <button
+            type="button"
+            onClick={onToggleFlashlight}
+            aria-pressed={flashlightEnabled}
+            aria-label={
+              flashlightEnabled ? 'Disable flashlight spotlight' : 'Enable flashlight spotlight'
+            }
+            className={`liquid-glass inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[10px] font-semibold tracking-[0.18em] uppercase transition-all ${
+              flashlightEnabled
+                ? 'border-[#E5CA9B] text-[#E5CA9B] shadow-[0_0_24px_rgba(229,202,155,0.38)]'
+                : 'text-[#F6F2EA] hover:text-[#E5CA9B]'
+            }`}
+          >
+            <Flashlight className="h-3.5 w-3.5 text-[#E5CA9B]" aria-hidden="true" />
+            <span className="hidden sm:inline">Torch</span>
+          </button>
+        )}
+
         {isInteractive360 && (
           <button
             type="button"
@@ -307,7 +362,7 @@ export function Taj3DStage({
                 ? 'Switch shader lighting to sunlit heritage'
                 : 'Switch shader lighting to 1903 twilight lanterns'
             }
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E5CA9B]/45 bg-[#0B0A09]/70 px-3.5 text-[10px] font-semibold tracking-[0.18em] text-[#F6F2EA] uppercase backdrop-blur-xl transition-all hover:border-[#E5CA9B] hover:text-[#E5CA9B]"
+            className="liquid-glass inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[10px] font-semibold tracking-[0.18em] text-[#F6F2EA] uppercase transition-all hover:text-[#E5CA9B]"
           >
             {eraMix > 0.5 ? (
               <>
@@ -323,17 +378,27 @@ export function Taj3DStage({
           </button>
         )}
 
-        {/* Taj AI Bot Trigger */}
+        {/* Creative Glass-Brass Taj AI Bot Trigger */}
         <button
           type="button"
-          onClick={onOpenConcierge}
+          onClick={() => onOpenConcierge()}
           aria-label="Open Taj AI Bot"
-          className="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E5CA9B]/80 bg-gradient-to-r from-[#C6A46C] via-[#E5CA9B] to-[#C6A46C] px-4 text-[10px] font-semibold tracking-[0.2em] text-[#0B0A09] uppercase shadow-[0_8px_28px_rgba(198,164,108,0.42)] transition-all duration-300 hover:scale-[1.04] hover:shadow-[0_10px_32px_rgba(229,202,155,0.55)]"
+          className="group relative inline-flex h-11 cursor-pointer items-center gap-2.5 overflow-hidden rounded-full border border-[#E5CA9B]/75 bg-gradient-to-r from-[#1A130D]/95 via-[#281D13]/95 to-[#1A130D]/95 pr-4.5 pl-1.5 text-[10px] font-semibold tracking-[0.22em] text-[#FFF3D6] uppercase shadow-[0_10px_34px_rgba(0,0,0,0.65),0_0_22px_rgba(198,164,108,0.28)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-[#FFF3D6] hover:shadow-[0_12px_38px_rgba(229,202,155,0.45)]"
         >
-          <span aria-hidden="true" className="text-sm leading-none transition-transform duration-300 group-hover:scale-110">
-            🤖
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#FFF3D6]/20 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+          />
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[#E5CA9B]/80 bg-gradient-to-br from-[#E5CA9B] via-[#C6A46C] to-[#9E7B43] shadow-[inset_0_1px_2px_rgba(255,255,255,0.5)]">
+            <span aria-hidden="true" className="text-sm leading-none transition-transform duration-300 group-hover:scale-110">
+              🤖
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#1A130D] bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+            />
           </span>
-          <span className="hidden sm:inline">Taj AI Bot</span>
+          <span className="relative hidden sm:inline">Taj AI Bot</span>
         </button>
       </div>
 
